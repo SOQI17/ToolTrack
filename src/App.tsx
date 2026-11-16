@@ -51,6 +51,7 @@ import { ModalFormularioActivo } from './componentes/modales/ModalFormularioActi
 import { ModalEmisionPrestamo } from './componentes/modales/ModalEmisionPrestamo';
 import { ModalFormularioConsumible } from './componentes/modales/ModalFormularioConsumible';
 import { ModalDespachoConsumible } from './componentes/modales/ModalDespachoConsumible';
+import { ModalIngresoConsumible } from './componentes/modales/ModalIngresoConsumible';
 import { ModalDetalleIngeniero } from './componentes/modales/ModalDetalleIngeniero';
 import { ModalFormularioIngeniero } from './componentes/modales/ModalFormularioIngeniero';
 import { ModalImportarCSV } from './componentes/modales/ModalImportarCSV';
@@ -259,6 +260,7 @@ function BodegaContent() {
   const [showQRModal, setShowQRModal] = useState(false);
   const [showConsumableModal, setShowConsumableModal] = useState(false);
   const [showDispatchModal, setShowDispatchModal] = useState(false);
+  const [showRestockModal, setShowRestockModal] = useState(false);
   const [showEngineerDetailsModal, setShowEngineerDetailsModal] = useState(false);
   const [isEditingTool, setIsEditingTool] = useState(false);
 
@@ -287,6 +289,7 @@ function BodegaContent() {
     description: '', cost: 0, technician: '', isCalibration: false, newLastCal: '', newNextCal: ''
   });
   const [dispatchData, setDispatchData] = useState({ engineerId: '', quantity: 1 });
+  const [restockData, setRestockData] = useState({ quantity: 1, note: '' });
 
   const [newFile, setNewFile] = useState({ name: '', url: '' });
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -858,6 +861,28 @@ function BodegaContent() {
       setShowDispatchModal(false);
     } catch (e) {
       alert("Error al despachar: " + e);
+    }
+  };
+
+  const openRestockModal = (item: ConsumableItem) => {
+    setSelectedConsumable(item);
+    setRestockData({ quantity: 1, note: '' });
+    setShowRestockModal(true);
+  };
+
+  const handleRestockConsumable = async () => {
+    if (!user || !selectedConsumable || restockData.quantity <= 0) return alert("Indica una cantidad válida.");
+    try {
+      const itemRef = doc(db, 'artifacts', appId, 'public', 'data', 'consumables', selectedConsumable.id);
+      await updateDoc(itemRef, { quantity: selectedConsumable.quantity + restockData.quantity });
+      addActivity(
+        `Ingreso de ${restockData.quantity} ${selectedConsumable.unit}${restockData.note ? ` (${restockData.note})` : ''}`,
+        selectedConsumable.name
+      );
+      addToast(`Ingreso registrado: +${restockData.quantity} ${selectedConsumable.unit} de ${selectedConsumable.name}`, 'success');
+      setShowRestockModal(false);
+    } catch (e: any) {
+      addToast('Error al registrar el ingreso: ' + e.message, 'error');
     }
   };
 
@@ -2051,6 +2076,7 @@ function BodegaContent() {
               isAdmin={isAdmin}
               handleDeleteConsumable={handleDeleteConsumable}
               openDispatchModal={openDispatchModal}
+              openRestockModal={openRestockModal}
               setShowConsumableModal={setShowConsumableModal}
             />
           )}
@@ -2241,6 +2267,17 @@ function BodegaContent() {
               setDispatchData={setDispatchData}
               engineers={engineers}
               handleDispatchConsumable={handleDispatchConsumable}
+              appZoom={appZoom}
+            />
+          )}
+
+          {showRestockModal && selectedConsumable && (
+            <ModalIngresoConsumible
+              setShowRestockModal={setShowRestockModal}
+              selectedConsumable={selectedConsumable}
+              restockData={restockData}
+              setRestockData={setRestockData}
+              handleRestockConsumable={handleRestockConsumable}
               appZoom={appZoom}
             />
           )}

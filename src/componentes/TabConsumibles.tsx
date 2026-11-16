@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, Trash2, Package } from 'lucide-react';
+import { Plus, Trash2, Package, PackagePlus } from 'lucide-react';
 import type { ConsumableItem, ConsumableLog } from '../tipos';
 
 interface TabConsumiblesProps {
@@ -8,6 +8,7 @@ interface TabConsumiblesProps {
   isAdmin: boolean;
   handleDeleteConsumable: (id: string) => void;
   openDispatchModal: (item: ConsumableItem) => void;
+  openRestockModal: (item: ConsumableItem) => void;
   setShowConsumableModal: (show: boolean) => void;
 }
 
@@ -17,6 +18,7 @@ export const TabConsumibles: React.FC<TabConsumiblesProps> = ({
   isAdmin,
   handleDeleteConsumable,
   openDispatchModal,
+  openRestockModal,
   setShowConsumableModal
 }) => {
   return (
@@ -36,19 +38,26 @@ export const TabConsumibles: React.FC<TabConsumiblesProps> = ({
       <div className="flex-1 overflow-y-auto custom-scrollbar pr-2 pb-6">
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-5">
           {consumables.map(c => (
-            <div 
-              key={c.id} 
-              className="dm-surface p-5 rounded-2xl shadow-sm border dm-border relative group hover:shadow-md transition-all hover:border-blue-300 flex flex-col justify-between"
+            <div
+              key={c.id}
+              onClick={() => openRestockModal(c)}
+              title="Clic para registrar un ingreso de stock"
+              className="dm-surface p-5 rounded-2xl shadow-sm border dm-border relative group hover:shadow-md transition-all hover:border-emerald-300 flex flex-col justify-between cursor-pointer"
             >
-              {isAdmin && (
-                <button 
-                  onClick={() => handleDeleteConsumable(c.id)} 
-                  className="absolute top-4 right-4 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity dm-surface rounded-md p-1 border dm-border"
-                >
-                  <Trash2 size={16}/>
-                </button>
-              )}
-              
+              <div className="absolute top-4 right-4 flex items-center gap-1.5">
+                <span className="text-emerald-500 opacity-0 group-hover:opacity-100 transition-opacity" title="Ingreso de stock">
+                  <PackagePlus size={16}/>
+                </span>
+                {isAdmin && (
+                  <button
+                    onClick={e => { e.stopPropagation(); handleDeleteConsumable(c.id); }}
+                    className="text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity dm-surface rounded-md p-1 border dm-border"
+                  >
+                    <Trash2 size={16}/>
+                  </button>
+                )}
+              </div>
+
               <div>
                 <p className="text-[10px] font-bold dm-text3 uppercase tracking-widest mb-2 flex items-center gap-1.5">
                   <Package size={12}/> {c.category}
@@ -115,7 +124,7 @@ export const TabConsumibles: React.FC<TabConsumiblesProps> = ({
                   </div>
                 </div>
                 <button 
-                  onClick={() => openDispatchModal(c)} 
+                  onClick={e => { e.stopPropagation(); openDispatchModal(c); }} 
                   className="text-xs font-bold text-blue-500 hover:text-white bg-blue-500/10 hover:bg-blue-600 border border-blue-500/20 px-3 py-2 rounded-lg transition-colors"
                 >
                   Entregar
