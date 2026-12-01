@@ -1,6 +1,6 @@
 import React from 'react';
-import { 
-  FileSpreadsheet, ArrowRightLeft, Search, X, Building2, Printer 
+import {
+  FileSpreadsheet, ArrowRightLeft, Search, X, Building2, Printer, MapPin, Tag, ClipboardList
 } from 'lucide-react';
 import type { Loan, Engineer, ToolItem } from '../tipos';
 
@@ -55,7 +55,7 @@ export const TabPrestamos: React.FC<TabPrestamosProps> = ({
         ? l.tools 
         : [{ name: getToolName(l.toolId || '') }]
       ).map(t => t.name.toLowerCase()).join(' ');
-      const proj = (l.project || l.client || l.purpose || '').toLowerCase();
+      const proj = [l.project, l.client, l.purpose, l.destination].filter(Boolean).join(' ').toLowerCase();
       
       if (!eng.includes(q) && !toolNames.includes(q) && !proj.includes(q)) {
         return false;
@@ -167,7 +167,7 @@ export const TabPrestamos: React.FC<TabPrestamosProps> = ({
 
       <div className="dm-surface rounded-2xl border dm-border shadow-sm flex-1 flex flex-col min-h-0 overflow-hidden">
         <div className="overflow-auto custom-scrollbar flex-1">
-          <table className="w-full text-left text-sm relative table-auto min-w-[700px]">
+          <table className="w-full text-left text-sm relative table-auto min-w-[780px]">
             <thead className="sticky top-0 z-20 dm-surface2 backdrop-blur-md shadow-[0_1px_0_0_rgba(0,0,0,0.08)]">
               <tr>
                 <th className="px-4 py-3 font-bold dm-text3 text-[10px] uppercase tracking-widest whitespace-nowrap">Activos Involucrados</th>
@@ -199,11 +199,30 @@ export const TabPrestamos: React.FC<TabPrestamosProps> = ({
                       idx > 0 ? 'border-t border-dashed border-slate-100 dark:border-slate-800/70' : ''
                     }`}
                   >
-                    <td className="px-4 py-3 min-w-[180px]">
+                    <td className="px-4 py-3 min-w-[220px]">
                       <div className="font-bold dm-text text-xs leading-tight">{t.name}</div>
                       {idx === 0 && (
-                        <div className="text-[10px] dm-text3 mt-1 flex items-center gap-1 whitespace-nowrap">
-                          <Building2 size={9}/> {l.project || l.client || l.purpose}
+                        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
+                          {l.purpose && (
+                            <span className="text-[10px] dm-text3 flex items-center gap-1 whitespace-nowrap" title="Motivo">
+                              <ClipboardList size={9}/> {l.purpose}
+                            </span>
+                          )}
+                          {l.destination && (
+                            <span className="text-[10px] dm-text3 flex items-center gap-1 whitespace-nowrap" title="Destino">
+                              <MapPin size={9}/> {l.destination}
+                            </span>
+                          )}
+                          {l.client && (
+                            <span className="text-[10px] dm-text3 flex items-center gap-1 whitespace-nowrap" title="Cliente / Centro de costo">
+                              <Building2 size={9}/> {l.client}
+                            </span>
+                          )}
+                          {l.project && (
+                            <span className="text-[10px] dm-text3 flex items-center gap-1 whitespace-nowrap" title="Proyecto">
+                              <Tag size={9}/> {l.project}
+                            </span>
+                          )}
                         </div>
                       )}
                     </td>
