@@ -46,17 +46,17 @@ export const ModalDevolucion: React.FC<ModalDevolucionProps> = ({
   // la miniatura falla pero igual mostramos el nombre del archivo: confirma
   // que sí se adjuntó, aunque no se pueda previsualizar.
   const [previewErrors, setPreviewErrors] = useState<Record<number, boolean>>({});
-  const [debugInfo, setDebugInfo] = useState<string>('');
 
   const handlePhotosSelected = (fileList: FileList | null) => {
-    setDebugInfo(`handlePhotosSelected recibió: ${fileList ? fileList.length : 'null'} archivo(s) a las ${new Date().toLocaleTimeString()}`);
     if (!fileList || fileList.length === 0) return;
+    // Hay que copiar los archivos a un array ya mismo: fileList es una
+    // referencia en vivo al input, y al limpiar su value (más abajo, en el
+    // onChange) el navegador la vacía. Si la copia se hace dentro del
+    // actualizador de setReturnPhotoFiles, React puede ejecutarlo después
+    // de que eso ya ocurrió, y la copia sale vacía.
+    const newFiles = Array.from(fileList);
     setPreviewErrors({});
-    setReturnPhotoFiles(prev => {
-      const next = [...prev, ...Array.from(fileList)];
-      setDebugInfo(d => d + ` → returnPhotoFiles pasa a tener ${next.length}`);
-      return next;
-    });
+    setReturnPhotoFiles(prev => [...prev, ...newFiles]);
   };
   return (
     <div 
@@ -190,11 +190,6 @@ export const ModalDevolucion: React.FC<ModalDevolucionProps> = ({
             {returnPhotoFiles.length > 0 && (
               <p className="text-[10px] text-emerald-600 font-bold mb-2">
                 ✓ {returnPhotoFiles.length} foto{returnPhotoFiles.length !== 1 ? 's' : ''} adjunta{returnPhotoFiles.length !== 1 ? 's' : ''}
-              </p>
-            )}
-            {debugInfo && (
-              <p className="text-[10px] text-fuchsia-600 font-bold mb-2 bg-fuchsia-50 border border-fuchsia-200 rounded p-1.5">
-                DEBUG: {debugInfo}
               </p>
             )}
             <div className="flex flex-wrap gap-2">
