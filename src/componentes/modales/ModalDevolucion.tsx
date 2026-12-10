@@ -181,6 +181,11 @@ export const ModalDevolucion: React.FC<ModalDevolucionProps> = ({
                 Recomendado: adjunta una foto del daño o del estado del activo.
               </p>
             )}
+            {returnPhotoFiles.length > 0 && (
+              <p className="text-[10px] text-emerald-600 font-bold mb-2">
+                ✓ {returnPhotoFiles.length} foto{returnPhotoFiles.length !== 1 ? 's' : ''} adjunta{returnPhotoFiles.length !== 1 ? 's' : ''}
+              </p>
+            )}
             <div className="flex flex-wrap gap-2">
               {returnPhotoFiles.map((file, i) => (
                 <div key={`${file.name}-${file.lastModified}-${i}`} className="relative w-16 shrink-0 group">
@@ -208,16 +213,20 @@ export const ModalDevolucion: React.FC<ModalDevolucionProps> = ({
                   </button>
                 </div>
               ))}
-              <label className="relative w-16 h-16 rounded-lg border-2 border-dashed border-slate-300 flex items-center justify-center cursor-pointer text-slate-400 hover:border-emerald-400 hover:text-emerald-500 transition-colors shrink-0">
+              <label
+                htmlFor="return-photo-input"
+                className="w-16 h-16 rounded-lg border-2 border-dashed border-slate-300 flex items-center justify-center cursor-pointer text-slate-400 hover:border-emerald-400 hover:text-emerald-500 transition-colors shrink-0"
+              >
                 <Camera size={18}/>
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  onChange={e => { handlePhotosSelected(e.target.files); e.target.value = ''; }}
-                />
               </label>
+              <input
+                id="return-photo-input"
+                type="file"
+                accept="image/*"
+                multiple
+                className="sr-only"
+                onChange={e => { handlePhotosSelected(e.target.files); e.target.value = ''; }}
+              />
             </div>
           </div>
 
