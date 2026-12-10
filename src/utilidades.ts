@@ -174,7 +174,16 @@ export const uploadToCloudinary = async (file: File): Promise<string> => {
   }
 
   const data = await res.json();
-  return data.secure_url as string;
+  const url = data.secure_url as string;
+
+  // Si es una imagen, se pide entrega en un formato que cualquier navegador
+  // pueda mostrar (f_auto): cubre fotos HEIC de iPhone u otros formatos que
+  // el navegador no decodifica de forma nativa. No se aplica a PDFs u otros
+  // archivos "raw", que no admiten esta transformación.
+  if (data.resource_type === 'image') {
+    return url.replace('/upload/', '/upload/f_auto,q_auto/');
+  }
+  return url;
 };
 
 // Enrutador único para cualquier archivo que suba un usuario: los archivos

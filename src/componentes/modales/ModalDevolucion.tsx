@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo } from 'react';
-import { X, Check, CheckCircle, Camera, Loader2 } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { X, Check, CheckCircle, Camera, Loader2, ImageOff } from 'lucide-react';
 import type { Loan } from '../../tipos';
 
 interface ModalDevolucionProps {
@@ -42,8 +42,14 @@ export const ModalDevolucion: React.FC<ModalDevolucionProps> = ({
     return () => { photoPreviews.forEach(url => URL.revokeObjectURL(url)); };
   }, [photoPreviews]);
 
+  // Si el navegador no puede decodificar el formato (ej. HEIC de iPhone),
+  // la miniatura falla pero igual mostramos el nombre del archivo: confirma
+  // que sí se adjuntó, aunque no se pueda previsualizar.
+  const [previewErrors, setPreviewErrors] = useState<Record<number, boolean>>({});
+
   const handlePhotosSelected = (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
+    setPreviewErrors({});
     setReturnPhotoFiles(prev => [...prev, ...Array.from(fileList)]);
   };
   return (
@@ -176,25 +182,39 @@ export const ModalDevolucion: React.FC<ModalDevolucionProps> = ({
               </p>
             )}
             <div className="flex flex-wrap gap-2">
-              {photoPreviews.map((src, i) => (
-                <div key={i} className="relative w-16 h-16 rounded-lg overflow-hidden border border-slate-200 shrink-0 group">
-                  <img src={src} alt={`Evidencia ${i + 1}`} className="w-full h-full object-cover" />
+              {returnPhotoFiles.map((file, i) => (
+                <div key={`${file.name}-${file.lastModified}-${i}`} className="relative w-16 shrink-0 group">
+                  <div className="w-16 h-16 rounded-lg overflow-hidden border border-slate-200 bg-slate-50 flex items-center justify-center">
+                    {previewErrors[i] ? (
+                      <ImageOff size={18} className="text-slate-300"/>
+                    ) : (
+                      <img
+                        src={photoPreviews[i]}
+                        alt={file.name}
+                        className="w-full h-full object-cover"
+                        onError={() => setPreviewErrors(prev => ({ ...prev, [i]: true }))}
+                      />
+                    )}
+                  </div>
+                  <p className="text-[8px] text-slate-500 text-center mt-0.5 truncate" title={file.name}>
+                    {file.name}
+                  </p>
                   <button
                     type="button"
                     onClick={() => setReturnPhotoFiles(prev => prev.filter((_, idx) => idx !== i))}
-                    className="absolute top-0.5 right-0.5 bg-slate-900/70 text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="absolute -top-1.5 -right-1.5 bg-slate-900/80 text-white rounded-full p-0.5 shadow-sm"
                   >
                     <X size={10}/>
                   </button>
                 </div>
               ))}
-              <label className="w-16 h-16 rounded-lg border-2 border-dashed border-slate-300 flex items-center justify-center cursor-pointer text-slate-400 hover:border-emerald-400 hover:text-emerald-500 transition-colors shrink-0">
+              <label className="relative w-16 h-16 rounded-lg border-2 border-dashed border-slate-300 flex items-center justify-center cursor-pointer text-slate-400 hover:border-emerald-400 hover:text-emerald-500 transition-colors shrink-0">
                 <Camera size={18}/>
                 <input
                   type="file"
                   accept="image/*"
                   multiple
-                  className="hidden"
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                   onChange={e => { handlePhotosSelected(e.target.files); e.target.value = ''; }}
                 />
               </label>
