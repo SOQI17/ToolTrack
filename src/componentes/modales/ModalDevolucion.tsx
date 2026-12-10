@@ -1,5 +1,5 @@
-import React from 'react';
-import { X, Check, CheckCircle } from 'lucide-react';
+import React, { useEffect, useMemo } from 'react';
+import { X, Check, CheckCircle, Camera, Loader2 } from 'lucide-react';
 import type { Loan } from '../../tipos';
 
 interface ModalDevolucionProps {
@@ -11,6 +11,9 @@ interface ModalDevolucionProps {
   setReturnCondition: (val: string) => void;
   returnNotes: string;
   setReturnNotes: (val: string) => void;
+  returnPhotoFiles: File[];
+  setReturnPhotoFiles: React.Dispatch<React.SetStateAction<File[]>>;
+  isSubmittingReturn: boolean;
   currentUser: string;
   confirmReturn: () => void;
 }
@@ -24,13 +27,29 @@ export const ModalDevolucion: React.FC<ModalDevolucionProps> = ({
   setReturnCondition,
   returnNotes,
   setReturnNotes,
+  returnPhotoFiles,
+  setReturnPhotoFiles,
+  isSubmittingReturn,
   currentUser,
   confirmReturn
 }) => {
+  const photoPreviews = useMemo(
+    () => returnPhotoFiles.map(f => URL.createObjectURL(f)),
+    [returnPhotoFiles]
+  );
+
+  useEffect(() => {
+    return () => { photoPreviews.forEach(url => URL.revokeObjectURL(url)); };
+  }, [photoPreviews]);
+
+  const handlePhotosSelected = (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    setReturnPhotoFiles(prev => [...prev, ...Array.from(fileList)]);
+  };
   return (
     <div 
-      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[60] p-4" 
-      onClick={() => setShowReturnModal(false)}
+      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[60] p-4"
+      onClick={() => { if (!isSubmittingReturn) setShowReturnModal(false); }}
     >
       <div 
         className="bg-white rounded-2xl shadow-2xl w-full max-w-md border border-slate-200 overflow-hidden" 
@@ -43,7 +62,7 @@ export const ModalDevolucion: React.FC<ModalDevolucionProps> = ({
             </p>
             <p className="font-bold text-white text-lg leading-tight">Recibir activos</p>
           </div>
-          <button onClick={() => setShowReturnModal(false)} className="text-emerald-300 hover:text-white p-1.5 rounded-lg">
+          <button onClick={() => setShowReturnModal(false)} disabled={isSubmittingReturn} className="text-emerald-300 hover:text-white p-1.5 rounded-lg disabled:opacity-50">
             <X size={16}/>
           </button>
         </div>
@@ -138,15 +157,50 @@ export const ModalDevolucion: React.FC<ModalDevolucionProps> = ({
             <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">
               Observaciones <span className="text-slate-300 normal-case tracking-normal font-normal">(opcional)</span>
             </label>
-            <textarea 
-              className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-xs text-slate-700 outline-none focus:border-blue-400 resize-none bg-slate-50" 
-              rows={2} 
-              placeholder="Daños observados, accesorios faltantes..." 
-              value={returnNotes} 
+            <textarea
+              className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-xs text-slate-700 outline-none focus:border-blue-400 resize-none bg-slate-50"
+              rows={2}
+              placeholder="Daños observados, accesorios faltantes..."
+              value={returnNotes}
               onChange={e => setReturnNotes(e.target.value)}
             />
           </div>
-          
+
+          <div>
+            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">
+              Fotos de evidencia <span className="text-slate-300 normal-case tracking-normal font-normal">(opcional)</span>
+            </label>
+            {returnCondition !== 'Bueno' && (
+              <p className="text-[10px] text-amber-600 font-medium mb-2">
+                Recomendado: adjunta una foto del daño o del estado del activo.
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {photoPreviews.map((src, i) => (
+                <div key={i} className="relative w-16 h-16 rounded-lg overflow-hidden border border-slate-200 shrink-0 group">
+                  <img src={src} alt={`Evidencia ${i + 1}`} className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => setReturnPhotoFiles(prev => prev.filter((_, idx) => idx !== i))}
+                    className="absolute top-0.5 right-0.5 bg-slate-900/70 text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <X size={10}/>
+                  </button>
+                </div>
+              ))}
+              <label className="w-16 h-16 rounded-lg border-2 border-dashed border-slate-300 flex items-center justify-center cursor-pointer text-slate-400 hover:border-emerald-400 hover:text-emerald-500 transition-colors shrink-0">
+                <Camera size={18}/>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={e => { handlePhotosSelected(e.target.files); e.target.value = ''; }}
+                />
+              </label>
+            </div>
+          </div>
+
           <div className="bg-slate-50 border border-slate-100 rounded-xl p-3 flex items-center justify-between">
             <div>
               <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Recibido por</p>
@@ -159,18 +213,23 @@ export const ModalDevolucion: React.FC<ModalDevolucionProps> = ({
         </div>
         
         <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/60 flex gap-3">
-          <button 
-            onClick={() => setShowReturnModal(false)} 
-            className="flex-1 px-4 py-2.5 text-sm font-bold text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-100"
+          <button
+            onClick={() => setShowReturnModal(false)}
+            disabled={isSubmittingReturn}
+            className="flex-1 px-4 py-2.5 text-sm font-bold text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-100 disabled:opacity-50"
           >
             Cancelar
           </button>
-          <button 
-            onClick={confirmReturn} 
-            disabled={selectedReturnTools.length === 0} 
+          <button
+            onClick={confirmReturn}
+            disabled={selectedReturnTools.length === 0 || isSubmittingReturn}
             className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 flex items-center justify-center gap-2 shadow-md disabled:opacity-50"
           >
-            <CheckCircle size={14}/> Confirmar devolución
+            {isSubmittingReturn ? (
+              <><Loader2 size={14} className="animate-spin"/> {returnPhotoFiles.length > 0 ? 'Subiendo fotos...' : 'Procesando...'}</>
+            ) : (
+              <><CheckCircle size={14}/> Confirmar devolución</>
+            )}
           </button>
         </div>
       </div>

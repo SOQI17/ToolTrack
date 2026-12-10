@@ -143,6 +143,50 @@ export const fileToBase64 = (file: File): Promise<string> => {
   });
 };
 
+// Por encima de este tamaño, un archivo ya no se guarda como base64 dentro
+// del documento de Firestore (riesgo de superar el límite de 1 MiB por
+// documento); se sube a Cloudinary y solo se guarda el enlace.
+const CLOUDINARY_SIZE_THRESHOLD = 800 * 1024; // 800KB
+const CLOUDINARY_MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB (límite del preset "unsigned" por defecto)
+
+export const uploadToCloudinary = async (file: File): Promise<string> => {
+  const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
+  const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
+  if (!cloudName || !uploadPreset) {
+    throw new Error('Cloudinary no está configurado: revisa VITE_CLOUDINARY_CLOUD_NAME y VITE_CLOUDINARY_UPLOAD_PRESET en tu .env.');
+  }
+  if (file.size > CLOUDINARY_MAX_FILE_SIZE) {
+    throw new Error(`El archivo "${file.name}" supera el máximo permitido (10MB).`);
+  }
+
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('upload_preset', uploadPreset);
+
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`, {
+    method: 'POST',
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.error?.message || `Error al subir "${file.name}" a Cloudinary.`);
+  }
+
+  const data = await res.json();
+  return data.secure_url as string;
+};
+
+// Enrutador único para cualquier archivo que suba un usuario: los archivos
+// pequeños se guardan como base64 (rápido, sin red); los grandes van a
+// Cloudinary y solo se guarda el enlace.
+export const uploadFileSmart = (file: File): Promise<string> => {
+  if (file.size > CLOUDINARY_SIZE_THRESHOLD) {
+    return uploadToCloudinary(file);
+  }
+  return fileToBase64(file);
+};
+
 export const exportToCSV = (data: any[], filename: string) => {
   if (!data.length) return alert("No hay datos para exportar");
   const sep = ';';

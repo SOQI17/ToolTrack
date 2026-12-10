@@ -23,8 +23,8 @@ import type {
 } from './tipos';
 
 // Utilidades
-import { 
-  fileToBase64, exportToCSV, generateInventoryPDF, 
+import {
+  uploadFileSmart, exportToCSV, generateInventoryPDF,
   generateReportPDF, generateLoanPDF, getNextInternalTag,
   exportInventoryToExcel
 } from './utilidades';
@@ -212,6 +212,8 @@ function BodegaContent() {
   const [selectedReturnTools, setSelectedReturnTools] = useState<string[]>([]);
   const [returnCondition, setReturnCondition] = useState<string>('Bueno');
   const [returnNotes, setReturnNotes] = useState<string>('');
+  const [returnPhotoFiles, setReturnPhotoFiles] = useState<File[]>([]);
+  const [isSubmittingReturn, setIsSubmittingReturn] = useState(false);
 
   // Selector de Ingenieros en préstamos
   const [engineerSelectorOpen, setEngineerSelectorOpen] = useState(false);
@@ -743,7 +745,7 @@ function BodegaContent() {
       }
 
       let finalImageUrl = newTool.imageUrl;
-      if (selectedToolImage) finalImageUrl = await fileToBase64(selectedToolImage);
+      if (selectedToolImage) finalImageUrl = await uploadFileSmart(selectedToolImage);
       const isClassA = newTool.abcCategory === 'A';
       const toolData = { 
         ...newTool, 
@@ -791,7 +793,7 @@ function BodegaContent() {
       let finalUrl = newFile.url;
       let fileType = 'link';
       if (selectedFile) {
-        finalUrl = await fileToBase64(selectedFile);
+        finalUrl = await uploadFileSmart(selectedFile);
         fileType = 'file';
       } else if (!finalUrl.startsWith('http')) {
         finalUrl = 'https://' + finalUrl;
@@ -1098,6 +1100,7 @@ function BodegaContent() {
     setReturnLoan(loan);
     setReturnCondition('Bueno');
     setReturnNotes('');
+    setReturnPhotoFiles([]);
     setSelectedReturnTools(loan.tools?.map(t => t.id) || (loan.toolId ? [loan.toolId] : []));
     setShowReturnModal(true);
   };
@@ -1109,15 +1112,21 @@ function BodegaContent() {
     const allIds = loan.tools?.map(t => t.id) || (loan.toolId ? [loan.toolId] : []);
     const remaining = allIds.filter(id => !selectedReturnTools.includes(id));
     const returnedTools = loan.tools?.filter(t => selectedReturnTools.includes(t.id)) || [];
-    
+
+    setIsSubmittingReturn(true);
     try {
+      const returnPhotos = returnPhotoFiles.length > 0
+        ? await Promise.all(returnPhotoFiles.map(f => uploadFileSmart(f)))
+        : [];
+
       const batch = writeBatch(db);
       if (remaining.length === 0) {
         batch.update(doc(db, 'artifacts', appId, 'public', 'data', 'loans', loan.id), {
           dateIn: new Date().toISOString(),
           returnCondition,
           returnNotes,
-          returnReceivedBy: currentUser
+          returnReceivedBy: currentUser,
+          ...(returnPhotos.length > 0 ? { returnPhotos } : {})
         });
       } else {
         const remainingTools = loan.tools?.filter(t => remaining.includes(t.id)) || [];
@@ -1128,7 +1137,8 @@ function BodegaContent() {
             date: new Date().toISOString(),
             returnCondition,
             returnNotes,
-            returnReceivedBy: currentUser
+            returnReceivedBy: currentUser,
+            ...(returnPhotos.length > 0 ? { returnPhotos } : {})
           }]
         });
       }
@@ -1138,18 +1148,21 @@ function BodegaContent() {
       await batch.commit();
       const names = returnedTools.map(t => t.name).join(', ') || 'Activos';
       setActivityLog(prev => [
-        { 
-          icon: '✓', 
-          text: `Devolución${remaining.length > 0 ? ' parcial' : ''}: ${names} — ${returnCondition}`, 
-          time: new Date(), 
-          user: currentUser 
-        }, 
+        {
+          icon: '✓',
+          text: `Devolución${remaining.length > 0 ? ' parcial' : ''}: ${names} — ${returnCondition}`,
+          time: new Date(),
+          user: currentUser
+        },
         ...prev
       ].slice(0, 30));
       setShowReturnModal(false);
       setReturnLoan(null);
-    } catch (e) {
-      alert("Error: " + e);
+      setReturnPhotoFiles([]);
+    } catch (e: any) {
+      addToast('Error al registrar la devolución: ' + e.message, 'error');
+    } finally {
+      setIsSubmittingReturn(false);
     }
   };
 
@@ -2198,6 +2211,9 @@ function BodegaContent() {
               setReturnCondition={setReturnCondition}
               returnNotes={returnNotes}
               setReturnNotes={setReturnNotes}
+              returnPhotoFiles={returnPhotoFiles}
+              setReturnPhotoFiles={setReturnPhotoFiles}
+              isSubmittingReturn={isSubmittingReturn}
               currentUser={currentUser}
               confirmReturn={confirmReturn}
             />

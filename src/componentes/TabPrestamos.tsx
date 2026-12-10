@@ -240,15 +240,24 @@ export const TabPrestamos: React.FC<TabPrestamosProps> = ({
                               {new Date(l.dateIn).toLocaleDateString()}
                             </span>
                             {l.returnCondition && (
-                              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded inline-block border ${
-                                l.returnCondition === 'Con daños' 
-                                  ? 'bg-red-500/10 text-red-500 border-red-500/20' 
-                                  : l.returnCondition === 'Requiere revisión' 
-                                    ? 'bg-amber-500/10 text-amber-500 border-amber-500/20' 
+                              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded inline-block border w-fit ${
+                                l.returnCondition === 'Con daños'
+                                  ? 'bg-red-500/10 text-red-500 border-red-500/20'
+                                  : l.returnCondition === 'Requiere revisión'
+                                    ? 'bg-amber-500/10 text-amber-500 border-amber-500/20'
                                     : 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
                               }`}>
                                 {l.returnCondition}
                               </span>
+                            )}
+                            {l.returnPhotos && l.returnPhotos.length > 0 && (
+                              <div className="flex gap-1 mt-0.5">
+                                {l.returnPhotos.map((src, pi) => (
+                                  <a key={pi} href={src} target="_blank" rel="noopener noreferrer">
+                                    <img src={src} alt={`Evidencia ${pi + 1}`} className="w-7 h-7 rounded border dm-border object-cover hover:opacity-80 transition-opacity" />
+                                  </a>
+                                ))}
+                              </div>
                             )}
                           </div>
                         ) : (
@@ -279,6 +288,15 @@ export const TabPrestamos: React.FC<TabPrestamosProps> = ({
                                     </p>
                                     {pr.returnNotes && (
                                       <p className="text-[9px] text-emerald-500 mt-0.5">{pr.returnNotes}</p>
+                                    )}
+                                    {pr.returnPhotos && pr.returnPhotos.length > 0 && (
+                                      <div className="flex gap-1 mt-1">
+                                        {pr.returnPhotos.map((src, phi) => (
+                                          <a key={phi} href={src} target="_blank" rel="noopener noreferrer">
+                                            <img src={src} alt={`Evidencia ${phi + 1}`} className="w-7 h-7 rounded border dm-border object-cover hover:opacity-80 transition-opacity" />
+                                          </a>
+                                        ))}
+                                      </div>
                                     )}
                                   </div>
                                 ))}

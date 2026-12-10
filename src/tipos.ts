@@ -94,6 +94,7 @@ export interface PartialReturn {
   returnCondition: string;
   returnNotes: string;
   returnReceivedBy: string;
+  returnPhotos?: string[];
 }
 
 export interface Loan {
@@ -112,6 +113,7 @@ export interface Loan {
   returnedBy?: string;
   returnNotes?: string;
   returnReceivedBy?: string;
+  returnPhotos?: string[];
   partialReturns?: PartialReturn[];
   isAssignment?: boolean;
 }
