@@ -225,7 +225,12 @@ export const ModalDevolucion: React.FC<ModalDevolucionProps> = ({
                 accept="image/*"
                 multiple
                 className="sr-only"
-                onChange={e => { handlePhotosSelected(e.target.files); e.target.value = ''; }}
+                onChange={e => {
+                  // DIAGNÓSTICO TEMPORAL — se quita en cuanto confirmemos la causa.
+                  alert('DEBUG onChange disparado. Archivos: ' + (e.target.files ? e.target.files.length : 'null'));
+                  handlePhotosSelected(e.target.files);
+                  e.target.value = '';
+                }}
               />
             </div>
           </div>
