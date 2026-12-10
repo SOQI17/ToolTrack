@@ -46,11 +46,17 @@ export const ModalDevolucion: React.FC<ModalDevolucionProps> = ({
   // la miniatura falla pero igual mostramos el nombre del archivo: confirma
   // que sí se adjuntó, aunque no se pueda previsualizar.
   const [previewErrors, setPreviewErrors] = useState<Record<number, boolean>>({});
+  const [debugInfo, setDebugInfo] = useState<string>('');
 
   const handlePhotosSelected = (fileList: FileList | null) => {
+    setDebugInfo(`handlePhotosSelected recibió: ${fileList ? fileList.length : 'null'} archivo(s) a las ${new Date().toLocaleTimeString()}`);
     if (!fileList || fileList.length === 0) return;
     setPreviewErrors({});
-    setReturnPhotoFiles(prev => [...prev, ...Array.from(fileList)]);
+    setReturnPhotoFiles(prev => {
+      const next = [...prev, ...Array.from(fileList)];
+      setDebugInfo(d => d + ` → returnPhotoFiles pasa a tener ${next.length}`);
+      return next;
+    });
   };
   return (
     <div 
@@ -186,6 +192,11 @@ export const ModalDevolucion: React.FC<ModalDevolucionProps> = ({
                 ✓ {returnPhotoFiles.length} foto{returnPhotoFiles.length !== 1 ? 's' : ''} adjunta{returnPhotoFiles.length !== 1 ? 's' : ''}
               </p>
             )}
+            {debugInfo && (
+              <p className="text-[10px] text-fuchsia-600 font-bold mb-2 bg-fuchsia-50 border border-fuchsia-200 rounded p-1.5">
+                DEBUG: {debugInfo}
+              </p>
+            )}
             <div className="flex flex-wrap gap-2">
               {returnPhotoFiles.map((file, i) => (
                 <div key={`${file.name}-${file.lastModified}-${i}`} className="relative w-16 shrink-0 group">
@@ -225,12 +236,7 @@ export const ModalDevolucion: React.FC<ModalDevolucionProps> = ({
                 accept="image/*"
                 multiple
                 className="sr-only"
-                onChange={e => {
-                  // DIAGNÓSTICO TEMPORAL — se quita en cuanto confirmemos la causa.
-                  alert('DEBUG onChange disparado. Archivos: ' + (e.target.files ? e.target.files.length : 'null'));
-                  handlePhotosSelected(e.target.files);
-                  e.target.value = '';
-                }}
+                onChange={e => { handlePhotosSelected(e.target.files); e.target.value = ''; }}
               />
             </div>
           </div>
